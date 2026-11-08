@@ -5,6 +5,5 @@ data class User(
     val remoteId: String? = null,
     val email: String,
     val displayName: String?,
-    val token: String? = null,
     val isLoggedIn: Boolean = true
 )

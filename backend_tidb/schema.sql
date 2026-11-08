@@ -63,3 +63,13 @@ CREATE TABLE IF NOT EXISTS sync_state (
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    key_hash CHAR(64) PRIMARY KEY,
+    attempt_count INT NOT NULL DEFAULT 0,
+    window_started_at BIGINT NOT NULL,
+    blocked_until BIGINT NOT NULL DEFAULT 0,
+    updated_at BIGINT NOT NULL,
+
+    INDEX idx_login_attempts_updated_at (updated_at)
+);

@@ -9,7 +9,6 @@ fun UserEntity.toDomain(): User {
         remoteId = remoteId,
         email = email,
         displayName = displayName,
-        token = token,
         isLoggedIn = isLoggedIn
     )
 }
@@ -20,7 +19,6 @@ fun User.toEntity(): UserEntity {
         remoteId = remoteId,
         email = email,
         displayName = displayName,
-        token = token,
         isLoggedIn = isLoggedIn
     )
 }

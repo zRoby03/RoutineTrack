@@ -1,1 +1,1 @@
-from backend_tidb.app import app
+from backend_tidb.app import app as app

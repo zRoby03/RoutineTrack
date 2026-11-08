@@ -38,6 +38,7 @@ import com.example.routinetrack.ui.theme.RoutineSurface
 import com.example.routinetrack.ui.theme.RoutineTextPrimary
 import com.example.routinetrack.ui.theme.RoutineTextSecondary
 import com.example.routinetrack.ui.theme.SageSoft
+import java.util.Locale
 import com.example.routinetrack.ui.theme.SageSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -252,7 +253,11 @@ private fun streakLabel(value: Int): String {
 }
 
 private fun Double.cleanNumber(): String {
-    return if (this % 1.0 == 0.0) toInt().toString() else String.format("%.1f", this)
+    return if (this % 1.0 == 0.0) {
+        toInt().toString()
+    } else {
+        String.format(Locale.getDefault(), "%.1f", this)
+    }
 }
 
 private fun secondsToDurationText(totalSeconds: Int): String {

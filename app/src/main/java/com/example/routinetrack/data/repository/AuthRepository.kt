@@ -30,7 +30,6 @@ class AuthRepository(
                 remoteId = response.userId,
                 email = response.email,
                 displayName = response.displayName,
-                token = response.token,
                 isLoggedIn = true
             )
             userDao.clearUser()
@@ -61,7 +60,6 @@ class AuthRepository(
                 remoteId = response.userId,
                 email = response.email,
                 displayName = response.displayName,
-                token = response.token,
                 isLoggedIn = true
             )
             userDao.clearUser()
@@ -96,6 +94,8 @@ class AuthRepository(
                 "Email e/o password non corrette."
             this is HttpException && code() == 409 && action == AuthAction.REGISTER ->
                 "Email già registrata. Prova ad accedere oppure usa un'altra email."
+            this is HttpException && code() == 429 && action == AuthAction.LOGIN ->
+                "Troppi tentativi di accesso. Attendi qualche minuto e riprova."
             this is HttpException && code() == 400 ->
                 "Controlla i dati inseriti e riprova."
             this is HttpException ->

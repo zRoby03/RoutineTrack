@@ -13,7 +13,6 @@ data class UserEntity(
     val email: String,
     @ColumnInfo(name = "display_name")
     val displayName: String?,
-    val token: String? = null,
     @ColumnInfo(name = "is_logged_in")
     val isLoggedIn: Boolean = true
 )

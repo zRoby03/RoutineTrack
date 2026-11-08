@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -26,6 +26,11 @@ jobs:
         run: python -m pip install -r backend_tidb/requirements-dev.txt
       - name: Compile Python sources
         run: python -m compileall -q backend_tidb app.py
+      - name: Lint and security checks
+        run: |
+          ruff check backend_tidb app.py
+          bandit -q -r backend_tidb -x backend_tidb/test_auth_tokens.py
+          pip-audit -r backend_tidb/requirements.txt
       - name: Run tests
         env:
           APP_SECRET_KEY: ci-only-secret-that-is-not-used-outside-tests
@@ -37,13 +42,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
       - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36"
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Test, lint and build debug APK
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon

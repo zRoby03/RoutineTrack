@@ -22,6 +22,9 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
     suspend fun getHabitByIdOnce(id: Long): HabitEntity?
 
+    @Query("SELECT * FROM habits WHERE id = :id AND user_id = :userId LIMIT 1")
+    suspend fun getHabitByIdForUser(id: Long, userId: String): HabitEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHabit(habit: HabitEntity): Long
 
@@ -46,9 +49,13 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE remote_id = :remoteId LIMIT 1")
     suspend fun getHabitByRemoteId(remoteId: String): HabitEntity?
 
-    @Query("UPDATE habits SET remote_id = :remoteId, pending_sync = 0, updated_at = :updatedAt WHERE id = :id")
+    @Query("SELECT * FROM habits WHERE remote_id = :remoteId AND user_id = :userId LIMIT 1")
+    suspend fun getHabitByRemoteIdForUser(remoteId: String, userId: String): HabitEntity?
+
+    @Query("UPDATE habits SET remote_id = :remoteId, pending_sync = 0, updated_at = :updatedAt WHERE id = :id AND user_id = :userId")
     suspend fun updateSyncState(
         id: Long,
+        userId: String,
         remoteId: String?,
         updatedAt: Long = System.currentTimeMillis()
     )

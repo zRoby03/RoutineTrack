@@ -4,6 +4,7 @@ import com.example.routinetrack.domain.model.Habit
 import com.example.routinetrack.domain.model.HabitCompletion
 import com.example.routinetrack.domain.model.HabitStats
 import com.example.routinetrack.domain.model.WeeklyHabitReport
+import com.example.routinetrack.domain.model.isActiveOn
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -79,8 +80,10 @@ class CalculateHabitStatsUseCase(
         start: LocalDate,
         end: LocalDate
     ): Int {
-        val expected = habits.sumOf { habit -> expectedDates(habit, start, end).size }
-        if (expected == 0) return 0
+        val expectedKeys = habits.flatMap { habit ->
+            expectedDates(habit, start, end).map { date -> "${habit.id}|$date" }
+        }.toSet()
+        if (expectedKeys.isEmpty()) return 0
 
         val completionKeys = completions
             .mapNotNull { completion ->
@@ -88,9 +91,10 @@ class CalculateHabitStatsUseCase(
                 date?.takeIf { !it.isBefore(start) && !it.isAfter(end) }
                     ?.let { "${completion.habitId}|$it" }
             }
+            .filter { it in expectedKeys }
             .toSet()
 
-        return ((completionKeys.size.toDouble() / expected.toDouble()) * 100).toInt()
+        return ((completionKeys.size.toDouble() / expectedKeys.size.toDouble()) * 100).toInt()
             .coerceIn(0, 100)
     }
 
@@ -121,7 +125,7 @@ class CalculateHabitStatsUseCase(
         val result = mutableSetOf<LocalDate>()
         var cursor = start
         while (!cursor.isAfter(end)) {
-            if (habit.frequency.includes(cursor.dayOfWeek)) {
+            if (habit.isActiveOn(cursor) && habit.frequency.includes(cursor.dayOfWeek)) {
                 result += cursor
             }
             cursor = cursor.plusDays(1)

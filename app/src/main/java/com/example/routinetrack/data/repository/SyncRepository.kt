@@ -40,9 +40,10 @@ class SyncRepository(
                 userId = userId,
                 request = SyncRequestDto(
                     habits = pendingHabits.map { it.toSyncDto() },
-                    completions = pendingCompletions.map { completion ->
-                        val habit = habitDao.getHabitByIdOnce(completion.habitId)
-                        completion.toSyncDto(habitRemoteId = habit?.remoteId)
+                    completions = pendingCompletions.mapNotNull { completion ->
+                        val habit = habitDao.getHabitByIdForUser(completion.habitId, userId)
+                            ?: return@mapNotNull null
+                        completion.toSyncDto(habitRemoteId = habit.remoteId)
                     }
                 )
             )
@@ -87,39 +88,39 @@ class SyncRepository(
     private suspend fun applyRemoteState(userId: String, response: SyncResponseDto) {
         response.habits.forEach { dto ->
             val localId = dto.localId
-                ?.takeIf { id -> habitDao.getHabitByIdOnce(id)?.userId == userId }
-                ?: dto.remoteId?.let { habitDao.getHabitByRemoteId(it)?.id }
+                ?.takeIf { id -> habitDao.getHabitByIdForUser(id, userId) != null }
+                ?: dto.remoteId?.let { habitDao.getHabitByRemoteIdForUser(it, userId)?.id }
                 ?: 0L
 
             if (localId == 0L) {
                 val insertedId = habitDao.insertHabit(dto.toEntity(userId = userId, localId = 0L))
-                habitDao.updateSyncState(insertedId, dto.remoteId, dto.updatedAt)
+                habitDao.updateSyncState(insertedId, userId, dto.remoteId, dto.updatedAt)
             } else {
                 habitDao.updateHabit(dto.toEntity(userId = userId, localId = localId))
-                habitDao.updateSyncState(localId, dto.remoteId, dto.updatedAt)
+                habitDao.updateSyncState(localId, userId, dto.remoteId, dto.updatedAt)
             }
         }
 
         response.completions.forEach { dto ->
             val habitLocalId = dto.habitLocalId
-                ?.takeIf { id -> habitDao.getHabitByIdOnce(id)?.userId == userId }
-                ?: dto.habitRemoteId?.let { habitDao.getHabitByRemoteId(it)?.id }
+                ?.takeIf { id -> habitDao.getHabitByIdForUser(id, userId) != null }
+                ?: dto.habitRemoteId?.let { habitDao.getHabitByRemoteIdForUser(it, userId)?.id }
                 ?: return@forEach
             val localId = dto.localId
-                ?.takeIf { id -> completionDao.getCompletionByIdOnce(id)?.userId == userId }
-                ?: dto.remoteId?.let { completionDao.getCompletionByRemoteId(it)?.id }
+                ?.takeIf { id -> completionDao.getCompletionByIdForUser(id, userId) != null }
+                ?: dto.remoteId?.let { completionDao.getCompletionByRemoteIdForUser(it, userId)?.id }
                 ?: 0L
 
             if (localId == 0L) {
                 val insertedId = completionDao.insertOrUpdateCompletion(
                     dto.toEntity(userId = userId, habitLocalId = habitLocalId, localId = 0L)
                 )
-                completionDao.updateSyncState(insertedId, dto.remoteId, dto.updatedAt)
+                completionDao.updateSyncState(insertedId, userId, dto.remoteId, dto.updatedAt)
             } else {
                 completionDao.insertOrUpdateCompletion(
                     dto.toEntity(userId = userId, habitLocalId = habitLocalId, localId = localId)
                 )
-                completionDao.updateSyncState(localId, dto.remoteId, dto.updatedAt)
+                completionDao.updateSyncState(localId, userId, dto.remoteId, dto.updatedAt)
             }
         }
     }

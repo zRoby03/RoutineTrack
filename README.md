@@ -68,7 +68,9 @@ Then start the API:
 python app.py
 ```
 
-The default port is `5000`. The root `render.yaml` can be used to deploy the backend on Render.
+The default port is `5000`. The root `render.yaml` can be used to deploy the backend on Render. Configure either `TIDB_SSL_CA` locally or the complete CA certificate in `TIDB_SSL_CA_CONTENT` on Render: the backend refuses database connections when certificate and hostname verification cannot be enabled.
+
+Render uses `/ready` as its health check. This endpoint performs a real `SELECT 1` against TiDB; `/health` only checks that the API process is running.
 
 ## Android setup
 
@@ -86,17 +88,27 @@ On Windows use `gradlew.bat`. You can also save the property in your user-level 
 pip install -r backend_tidb/requirements-dev.txt
 pytest -q
 python -m compileall -q backend_tidb app.py
-./gradlew :app:assembleDebug
+ruff check backend_tidb app.py
+bandit -q -r backend_tidb -x backend_tidb/test_auth_tokens.py
+pip-audit -r backend_tidb/requirements.txt
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 The same checks run on GitHub Actions.
+
+## Security safeguards
+
+- Login attempts are limited by hashed email and IP identifiers; thresholds and lock duration are configurable through the `LOGIN_*` environment variables.
+- Every synchronization request is authenticated and remote records are checked against the current user before updates are applied.
+- Session tokens are encrypted with AES-GCM using a non-exportable Android Keystore key. Tokens are excluded from Room and Android backups.
+- Room schema versions 4 and 5 are exported, and migration `4 -> 5` preserves user data while removing the old plaintext token column.
+- Android rejects cleartext HTTP traffic, while the backend requires TLS certificate and hostname verification for TiDB.
 
 ## Notes
 
 - Synchronization is currently manual.
 - Conflicts use a timestamp-based last-write-wins rule.
 - WorkManager integration exists but is not scheduled automatically.
-- Room still needs explicit migrations before a production release.
 - Security problems should be reported as described in [SECURITY.md](SECURITY.md).
 
 ## License
