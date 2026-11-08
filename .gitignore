@@ -41,8 +41,6 @@ test_screenshots/
 *.keystore
 *.p12
 *.pem
-tidb_ca_runtime.pem
-backend_tidb/tidb_ca_runtime.pem
 
 # OS files
 .DS_Store

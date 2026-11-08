@@ -117,24 +117,12 @@ def configured_database_name() -> str:
 
 def tidb_ssl_ca_path() -> str:
     ssl_ca = os.getenv("TIDB_SSL_CA")
-    ssl_ca_content = os.getenv("TIDB_SSL_CA_CONTENT")
-    if ssl_ca:
-        cert_path = Path(ssl_ca).expanduser().resolve()
-        if not cert_path.is_file():
-            raise RuntimeError("TIDB_SSL_CA does not point to a readable CA certificate.")
-        return str(cert_path)
-
-    if ssl_ca_content:
-        pem_content = ssl_ca_content.replace("\\n", "\n").strip()
-        if "-----BEGIN CERTIFICATE-----" not in pem_content or "-----END CERTIFICATE-----" not in pem_content:
-            raise RuntimeError("TIDB_SSL_CA_CONTENT must contain a PEM CA certificate.")
-        cert_path = BASE_DIR / "tidb_ca_runtime.pem"
-        cert_path.write_text(f"{pem_content}\n", encoding="utf-8")
-        return str(cert_path)
-
-    raise RuntimeError(
-        "TLS is required for TiDB. Set TIDB_SSL_CA or TIDB_SSL_CA_CONTENT before starting the API."
-    )
+    if not ssl_ca:
+        raise RuntimeError("TLS is required for TiDB. Set TIDB_SSL_CA to a readable CA certificate path.")
+    cert_path = Path(ssl_ca).expanduser().resolve()
+    if not cert_path.is_file():
+        raise RuntimeError("TIDB_SSL_CA does not point to a readable CA certificate.")
+    return str(cert_path)
 
 
 def login_identifier_hash(scope: str, value: str) -> str:

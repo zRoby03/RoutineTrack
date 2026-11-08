@@ -164,10 +164,24 @@ def test_sync_rejects_completion_owned_by_another_user(monkeypatch):
 
 def test_tidb_tls_is_mandatory(monkeypatch):
     monkeypatch.delenv("TIDB_SSL_CA", raising=False)
-    monkeypatch.delenv("TIDB_SSL_CA_CONTENT", raising=False)
 
     with pytest.raises(RuntimeError, match="TLS is required"):
         backend.tidb_ssl_ca_path()
+
+
+def test_tidb_ssl_ca_must_be_a_readable_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("TIDB_SSL_CA", str(tmp_path / "missing-ca.pem"))
+
+    with pytest.raises(RuntimeError, match="readable CA certificate"):
+        backend.tidb_ssl_ca_path()
+
+
+def test_tidb_ssl_ca_accepts_a_readable_file(monkeypatch, tmp_path):
+    ca_path = tmp_path / "ca.pem"
+    ca_path.write_text("test certificate", encoding="utf-8")
+    monkeypatch.setenv("TIDB_SSL_CA", str(ca_path))
+
+    assert backend.tidb_ssl_ca_path() == str(ca_path.resolve())
 
 
 def test_connection_enables_certificate_and_hostname_verification(monkeypatch, tmp_path):

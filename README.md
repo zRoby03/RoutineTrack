@@ -68,7 +68,7 @@ Then start the API:
 python app.py
 ```
 
-The default port is `5000`. The root `render.yaml` can be used to deploy the backend on Render. Configure either `TIDB_SSL_CA` locally or the complete CA certificate in `TIDB_SSL_CA_CONTENT` on Render: the backend refuses database connections when certificate and hostname verification cannot be enabled.
+The default port is `5000`. The root `render.yaml` can be used to deploy the backend on Render. Set `TIDB_SSL_CA` to a readable CA certificate path. On Render, add the certificate as the Secret File `tidb-ca.pem`; it is mounted at `/etc/secrets/tidb-ca.pem`. The backend refuses database connections when certificate and hostname verification cannot be enabled.
 
 Render uses `/ready` as its health check. This endpoint performs a real `SELECT 1` against TiDB; `/health` only checks that the API process is running.
 
