@@ -116,12 +116,16 @@ def configured_database_name() -> str:
 
 
 def tidb_ssl_ca_path() -> str:
-    ssl_ca = os.getenv("TIDB_SSL_CA")
-    if not ssl_ca:
-        raise RuntimeError("TLS is required for TiDB. Set TIDB_SSL_CA to a readable CA certificate path.")
-    cert_path = Path(ssl_ca).expanduser().resolve()
-    if not cert_path.is_file():
-        raise RuntimeError("TIDB_SSL_CA does not point to a readable CA certificate.")
+    ssl_ca_content = (os.getenv("TIDB_SSL_CA_CONTENT") or "").replace("\\n", "\n").strip()
+    if not ssl_ca_content:
+        raise RuntimeError("TLS is required for TiDB. Set TIDB_SSL_CA_CONTENT to the CA certificate.")
+    if (
+        "-----BEGIN CERTIFICATE-----" not in ssl_ca_content
+        or "-----END CERTIFICATE-----" not in ssl_ca_content
+    ):
+        raise RuntimeError("TIDB_SSL_CA_CONTENT must contain a PEM CA certificate.")
+    cert_path = BASE_DIR / "tidb_ca_runtime.pem"
+    cert_path.write_text(f"{ssl_ca_content}\n", encoding="utf-8")
     return str(cert_path)
 
 

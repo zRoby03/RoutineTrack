@@ -16,8 +16,8 @@ services:
         sync: false
       - key: TIDB_DATABASE
         value: RoutineTrack
-      - key: TIDB_SSL_CA
-        value: /etc/secrets/tidb-ca.pem
+      - key: TIDB_SSL_CA_CONTENT
+        sync: false
       - key: APP_SECRET_KEY
         generateValue: true
       - key: TOKEN_MAX_AGE_SECONDS
