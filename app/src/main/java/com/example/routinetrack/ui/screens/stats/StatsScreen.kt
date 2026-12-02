@@ -37,19 +37,25 @@ import com.example.routinetrack.ui.theme.WarmBackground
 import java.time.LocalDate
 import java.time.YearMonth
 
+// View delle statistiche: filtra per categoria attraverso il ViewModel e presenta calendario e riepilogo.
 @Composable
 fun StatsScreen(viewModel: StatsViewModel) {
+    // Snapshot raccolto con Lifecycle, da cui si estraggono valori gia calcolati nel dominio.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val stats = state.stats
+    // Il calendario mostra sempre il mese attuale, senza uno stato locale di cambio mese.
     val month = YearMonth.now()
     val monthPrefix = month.toString()
+    // Date del mese con almeno un completamento, lette dalla mappa annuale del caso d'uso.
     val highlightedDates = stats.annualHeatmap
         .filter { (date, count) -> date.startsWith(monthPrefix) && count > 0 }
         .keys
         .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
         .toSet()
+    // Comportamento attuale: conta le date evidenziate, non verifica tutte le abitudini previste del giorno.
     val perfectDays = highlightedDates.size
 
+    // Lista verticale dei blocchi; LazyRow rende invece scorrevole il gruppo dei filtri categoria.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -59,6 +65,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
         contentPadding = PaddingValues(top = 22.dp, bottom = 28.dp)
     ) {
         item {
+            // Titolo del filtro corrente e icona decorativa, senza menu associato in questo blocco.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -78,6 +85,7 @@ fun StatsScreen(viewModel: StatsViewModel) {
             }
         }
         item {
+            // null nel ViewModel significa tutte le categorie, le altre voci passano l'enum scelto.
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     CategoryChip(
@@ -127,11 +135,13 @@ fun StatsScreen(viewModel: StatsViewModel) {
                     month = month,
                     highlightedDates = highlightedDates,
                     selectedDate = LocalDate.now(),
+                    // In questa schermata il tap sulle date non aggiorna selezione o dati.
                     onDateClick = { }
                 )
             }
         }
         item {
+            // Il componente visualizza soltanto i valori: la logica percentuale resta nel dominio.
             ProgressRingCard(
                 progressPercent = stats.monthlyCompletionRate,
                 bestStreak = stats.bestStreak,
@@ -171,10 +181,12 @@ fun StatsScreen(viewModel: StatsViewModel) {
     }
 }
 
+// Etichetta mese/anno a due cifre per il mese, senza cambiare la data di riferimento delle statistiche.
 private fun monthLabel(month: YearMonth): String {
     return "${month.monthValue.toString().padStart(2, '0')}/${month.year}"
 }
 
+// Singolare/plurale del numero di record marcati come completati.
 private fun completionCountLabel(count: Int): String {
     return if (count == 1) "1 completamento" else "$count completamenti"
 }

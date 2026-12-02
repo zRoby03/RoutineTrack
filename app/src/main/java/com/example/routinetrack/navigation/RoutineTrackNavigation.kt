@@ -36,26 +36,35 @@ import com.example.routinetrack.ui.screens.settings.SettingsViewModel
 import com.example.routinetrack.ui.screens.stats.StatsScreen
 import com.example.routinetrack.ui.screens.stats.StatsViewModel
 
+// Grafo della View: associa route e argomenti alle schermate e costruisce i loro ViewModel.
+// Riceve dall'Activity lo stato del tema e le callback; non contiene SQL o richieste Retrofit.
 @Composable
 fun RoutineTrackNavigation(
     currentThemeMode: AppThemeMode,
     onThemeModeChanged: (AppThemeMode) -> Unit,
     onLauncherIconApply: () -> Unit
 ) {
+    // Controller ricordato da Compose: mantiene lo stack delle destinazioni di navigazione.
     val navController = rememberNavController()
+    // Dipendenze condivise del processo, senza costruire un Repository per ogni ricomposizione.
     val app = LocalContext.current.applicationContext as RoutineTrackApplication
     val container = remember { app.container }
+    // L'entry osservabile fa aggiornare barra e controlli di accesso al cambiare della schermata.
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // Raccolta lifecycle-aware: prima dell'emissione Room il valore iniziale rimane null.
     val loggedUser by container.authRepository.loggedUser.collectAsStateWithLifecycle(initialValue = null)
+    // Route che mostrano la barra principale; il dettaglio non appartiene a questo insieme.
     val mainRoutes = setOf(
         Screen.Home.route,
         Screen.AddHabit.route,
         Screen.Stats.route,
         Screen.Settings.route
     )
+    // Schermate raggiungibili senza account, distinte dalle destinazioni principali.
     val authRoutes = setOf(Screen.Login.route, Screen.Register.route)
 
+    // Effetto riavviato se cambiano identita o route: reindirizza in base allo stato locale di accesso.
     LaunchedEffect(loggedUser, currentRoute) {
         if (loggedUser != null && currentRoute in authRoutes) {
             navController.navigate(Screen.Home.route) {
@@ -71,6 +80,7 @@ fun RoutineTrackNavigation(
         }
     }
 
+    // Struttura Material: sfondo, barra inferiore e area contenuto con padding calcolato.
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -80,17 +90,20 @@ fun RoutineTrackNavigation(
         },
         floatingActionButton = { }
     ) { innerPadding ->
+        // Box applica gli inset dello Scaffold per non sovrapporre schermata e barra inferiore.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Le dichiarazioni composable costruiscono il contenuto della route selezionata.
             NavHost(
                 navController = navController,
                 startDestination = Screen.Login.route,
                 modifier = Modifier.fillMaxSize()
             ) {
                 composable(Screen.Login.route) {
+                    // viewModel() lega l'istanza alla entry di navigazione, con dipendenze dalla factory.
                     val authViewModel: AuthViewModel = viewModel(
                         factory = AuthViewModel.factory(container.authRepository)
                     )
@@ -105,6 +118,7 @@ fun RoutineTrackNavigation(
                     )
                 }
                 composable(Screen.Register.route) {
+                    // L'entry di registrazione possiede uno stato del form distinto da quello di login.
                     val authViewModel: AuthViewModel = viewModel(
                         factory = AuthViewModel.factory(container.authRepository)
                     )
@@ -119,6 +133,7 @@ fun RoutineTrackNavigation(
                     )
                 }
                 composable(Screen.Home.route) {
+                    // La Home osserva Room tramite il Repository; il tap apre il dettaglio per id locale.
                     val homeViewModel: HomeViewModel = viewModel(
                         factory = HomeViewModel.factory(container.habitRepository)
                     )
@@ -129,6 +144,7 @@ fun RoutineTrackNavigation(
                         }
                     )
                 }
+                // L'editor unico serve sia alla creazione sia alla modifica tramite habitId opzionale.
                 composable(
                     route = Screen.AddHabit.route,
                     arguments = listOf(
@@ -138,6 +154,7 @@ fun RoutineTrackNavigation(
                         }
                     )
                 ) { entry ->
+                    // -1 rappresenta la creazione; takeIf converte quel caso in un valore nullable.
                     val habitId = entry.arguments?.getLong("habitId")?.takeIf { it > 0 }
                     val addHabitViewModel: AddHabitViewModel = viewModel(
                         key = "add_habit_${habitId ?: "new"}",
@@ -146,6 +163,7 @@ fun RoutineTrackNavigation(
                     AddHabitScreen(
                         viewModel = addHabitViewModel,
                         onBackClick = { navController.popBackStack() },
+                        // Dopo il salvataggio torna alla Home evitando un duplicato in cima allo stack.
                         onSaved = {
                             navController.navigate(Screen.Home.route) {
                                 popUpTo(Screen.Home.route) { inclusive = false }
@@ -154,6 +172,7 @@ fun RoutineTrackNavigation(
                         }
                     )
                 }
+                // Il dettaglio richiede un id Long nel percorso, non nel body di una richiesta HTTP.
                 composable(
                     route = Screen.HabitDetail.route,
                     arguments = listOf(navArgument("habitId") { type = NavType.LongType })
@@ -174,12 +193,14 @@ fun RoutineTrackNavigation(
                     )
                 }
                 composable(Screen.Stats.route) {
+                    // Le statistiche vengono ricalcolate dai flussi del relativo Repository.
                     val statsViewModel: StatsViewModel = viewModel(
                         factory = StatsViewModel.factory(container.statsRepository)
                     )
                     StatsScreen(viewModel = statsViewModel)
                 }
                 composable(Screen.Settings.route) {
+                    // Account riceve i comandi di tema, launcher, sync e logout attraverso callback.
                     val settingsViewModel: SettingsViewModel = viewModel(
                         factory = SettingsViewModel.factory(
                             authRepository = container.authRepository,

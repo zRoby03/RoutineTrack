@@ -1,7 +1,11 @@
+# Flask espone gli endpoint e Flask-Cors abilita solo le origini browser configurate.
 Flask>=3.1,<4
 Flask-Cors>=5,<7
+# Gunicorn serve l'app WSGI in produzione, itsdangerous firma i token temporizzati.
 gunicorn>=23,<24
 itsdangerous>=2.2,<3
+# Driver TiDB/MySQL e lettura dell'eventuale configurazione locale .env.
 PyMySQL>=1.1,<2
 python-dotenv>=1,<2
+# Funzioni di hash password e infrastruttura HTTP usate da Flask.
 Werkzeug>=3.1,<4

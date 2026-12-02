@@ -1,4 +1,5 @@
 # Gradle / Android build output
+# Cache e artefatti locali non fanno parte dei sorgenti da revisionare o consegnare.
 .gradle/
 .kotlin/
 build/
@@ -12,6 +13,7 @@ local.properties
 *.iml
 
 # Backend local environment
+# Mantiene fuori da Git credenziali, virtualenv e risultati dei test, lasciando tracciabile .env.example.
 .env
 .env.*
 !.env.example
@@ -37,6 +39,7 @@ test_screenshots/
 *.db
 
 # Secrets / signing files
+# Esclude materiale di firma e certificati runtime, senza impedirne l'uso nella macchina configurata.
 *.jks
 *.keystore
 *.p12

@@ -28,6 +28,7 @@ import com.example.routinetrack.ui.theme.SageSuccess
 import java.time.LocalDate
 import java.time.YearMonth
 
+// Griglia del mese ricevuto: date evidenziate e selezione sono input, il tap viene delegato al chiamante.
 @Composable
 fun MonthlyCalendar(
     month: YearMonth,
@@ -36,9 +37,11 @@ fun MonthlyCalendar(
     onDateClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Intestazioni italiane e numero di celle vuote prima del giorno uno, con settimana da lunedi.
     val weekdays = listOf("L", "M", "M", "G", "V", "S", "D")
     val firstDay = month.atDay(1)
     val leadingEmpty = firstDay.dayOfWeek.value - 1
+    // Lista nullable per allineare righe di sette celle, senza inventare date dei mesi adiacenti.
     val days = buildList<LocalDate?> {
         repeat(leadingEmpty) { add(null) }
         for (day in 1..month.lengthOfMonth()) add(month.atDay(day))
@@ -58,6 +61,7 @@ fun MonthlyCalendar(
                 }
             }
         }
+        // chunked divide il mese in settimane; il peso uguale mantiene tutte le colonne allineate.
         days.chunked(7).forEach { week ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 week.forEach { date ->
@@ -74,6 +78,7 @@ fun MonthlyCalendar(
     }
 }
 
+// Cella quadrata: null disegna uno spazio vuoto, selected prevale sull'evidenziazione dei completamenti.
 @Composable
 private fun CalendarDayCell(
     date: LocalDate?,
@@ -82,6 +87,7 @@ private fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Sfondo e colore del testo dipendono solo dai parametri, quindi non richiedono remember.
     val background = when {
         selected -> MaterialTheme.colorScheme.primary
         highlighted -> MaterialTheme.colorScheme.secondaryContainer
@@ -93,6 +99,7 @@ private fun CalendarDayCell(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
+    // aspectRatio stabilizza le dimensioni e clickable disabilita gli spazi senza una data.
     Box(
         modifier = modifier
             .aspectRatio(1f)

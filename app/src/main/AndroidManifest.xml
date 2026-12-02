@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- INTERNET abilita Retrofit, POST_NOTIFICATIONS richiede anche consenso runtime su Android 13+. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Application costruisce il contenitore dipendenze, blocca HTTP in chiaro e disabilita il backup. -->
     <application
         android:name=".RoutineTrackApplication"
         android:allowBackup="false"
@@ -15,14 +17,17 @@
         android:usesCleartextTraffic="false"
         android:supportsRtl="true"
         android:theme="@style/Theme.RoutineTrack">
+        <!-- Activity Compose unica, distinta dagli alias che espongono l'ingresso nel launcher. -->
         <activity
             android:name=".MainActivity"
             android:exported="true" />
 
+        <!-- Broadcast privato del promemoria: solo i PendingIntent dell'app lo usano per gli allarmi. -->
         <receiver
             android:name=".notification.HabitReminderReceiver"
             android:exported="false" />
 
+        <!-- Alias chiaro attivo inizialmente: icona e filtro MAIN/LAUNCHER puntano alla stessa Activity. -->
         <activity-alias
             android:name=".MainActivityLightAlias"
             android:enabled="true"
@@ -38,6 +43,7 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Alias scuro attivabile da PackageManager, senza creare una seconda schermata principale. -->
         <activity-alias
             android:name=".MainActivityDarkAlias"
             android:enabled="false"

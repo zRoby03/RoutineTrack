@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.example.routinetrack.domain.model.AppThemeMode
 
+// Ruoli semantici Material del tema chiaro: onX indica il colore da usare sopra il contenitore X.
 private val LightColors = lightColorScheme(
     primary = KhakiPrimary,
     onPrimary = RoutineTextPrimary,
@@ -28,6 +29,7 @@ private val LightColors = lightColorScheme(
     onError = Color.White
 )
 
+// Stessi ruoli su superfici scure, con testi chiari e contenitori differenziati per profondita.
 private val DarkColors = darkColorScheme(
     primary = Color(0xFFD6C28A),
     onPrimary = Color(0xFF1E1B14),
@@ -49,6 +51,8 @@ private val DarkColors = darkColorScheme(
     onError = Color(0xFF2A0D08)
 )
 
+// Fornisce colori, tipografia e forme ai discendenti tramite MaterialTheme.
+// content e una lambda Composable: contiene la UI da ricomporre quando cambia themeMode.
 @Composable
 fun RoutineTrackTheme(
     themeMode: AppThemeMode = AppThemeMode.LIGHT,
@@ -62,6 +66,7 @@ fun RoutineTrackTheme(
     )
 }
 
+// Converte il colore persistito in Color Compose; un formato non valido usa il kaki attenuato.
 fun pastelColorFromHex(hex: String): Color {
     return runCatching {
         Color(android.graphics.Color.parseColor(hex))

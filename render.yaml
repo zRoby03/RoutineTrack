@@ -1,11 +1,15 @@
+# Blueprint del solo backend HTTP, separato dall'APK Android e dal servizio TiDB esterno.
 services:
   - type: web
     name: routinetrack-backend
     runtime: python
+    # Installa le dipendenze server e avvia l'oggetto Flask app dal modulo nella directory backend_tidb.
     buildCommand: pip install -r backend_tidb/requirements.txt
     startCommand: gunicorn --chdir backend_tidb app:app
+    # Readiness con SELECT 1 su TiDB, distinta dalla semplice liveness /health.
     healthCheckPath: /ready
     envVars:
+      # sync:false richiede valori esterni al sorgente, forniti nella configurazione del servizio.
       - key: TIDB_HOST
         sync: false
       - key: TIDB_PORT
@@ -16,10 +20,12 @@ services:
         sync: false
       - key: TIDB_DATABASE
         value: RoutineTrack
+      # Certificato CA per TLS verificato e segreto generato dalla piattaforma se non gia presente.
       - key: TIDB_SSL_CA_CONTENT
         sync: false
       - key: APP_SECRET_KEY
         generateValue: true
+      # Durata del token e limiti dei tentativi, interpretati come numeri dal codice Python.
       - key: TOKEN_MAX_AGE_SECONDS
         value: "2592000"
       - key: LOGIN_MAX_ATTEMPTS
@@ -30,6 +36,7 @@ services:
         value: "900"
       - key: LOGIN_BLOCK_SECONDS
         value: "900"
+      # Lista opzionale per browser e inizializzazione delle tabelle durante l'avvio del servizio.
       - key: CORS_ORIGINS
         value: ""
       - key: INIT_SCHEMA_ON_START

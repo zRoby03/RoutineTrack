@@ -83,6 +83,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// Palette proposta dall'editor: valori persistiti nell'abitudine, non etichette mostrate come codici.
 private val habitColors = listOf(
     "#C8B88A",
     "#9F8F62",
@@ -97,9 +98,12 @@ private val habitColors = listOf(
     "#E5B86B",
     "#D99A8A"
 )
+// Coppie id ISO/iniziale per i giorni della settimana e formato visibile delle date del form.
 private val dayLabels = listOf(1 to "L", 2 to "M", 3 to "M", 4 to "G", 5 to "V", 6 to "S", 7 to "D")
 private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ITALIAN)
 
+// Editor unico per nuova abitudine e modifica: usa stato ViewModel, callback di ritorno e id salvato.
+// OptIn autorizza l'uso delle API Compose sperimentali gia presenti, senza cambiarne il comportamento.
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddHabitScreen(
@@ -107,10 +111,13 @@ fun AddHabitScreen(
     onBackClick: () -> Unit,
     onSaved: (Long) -> Unit
 ) {
+    // Dati applicativi osservati con Lifecycle; il contesto serve solo per il permesso Android.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val context = LocalContext.current
+    // Solo apertura del dialogo e avviso del permesso restano stati locali salvabili della View.
     var showNotificationDialog by rememberSaveable { mutableStateOf(false) }
     var notificationWarning by rememberSaveable { mutableStateOf<String?>(null) }
+    // Registra il contratto Activity Result: la risposta del sistema aggiorna il flag nella bozza.
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { granted ->
@@ -124,10 +131,12 @@ fun AddHabitScreen(
         }
     )
 
+    // Il successo del salvataggio provoca un effetto di navigazione, separato dalla costruzione della UI.
     LaunchedEffect(state.savedHabitId) {
         state.savedHabitId?.let(onSaved)
     }
 
+    // Dialogo introduttivo dell'app prima della richiesta di sistema, che puo essere anche rifiutata.
     if (showNotificationDialog) {
         AlertDialog(
             onDismissRequest = { showNotificationDialog = false },
@@ -168,6 +177,7 @@ fun AddHabitScreen(
         )
     }
 
+    // Ogni item e una sezione del form scorrevole; il salvataggio effettivo resta nel ViewModel.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -177,6 +187,7 @@ fun AddHabitScreen(
         contentPadding = PaddingValues(top = 18.dp, bottom = 30.dp)
     ) {
         item {
+            // Titolo ed emoji dipendono dalla modalita di editing e dalla categoria scelta.
             HabitTopBar(
                 title = if (state.editingHabitId == null) "Nuova abitudine" else "Modifica abitudine",
                 emoji = state.category.routineEmoji(),
@@ -185,6 +196,7 @@ fun AddHabitScreen(
         }
 
         item {
+            // Nome e descrizione sono campi controllati: value arriva dallo stato, gli eventi risalgono.
             RoutineTrackCard(cornerRadius = 30.dp) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -225,6 +237,7 @@ fun AddHabitScreen(
         item {
             RoutineTrackCard(cornerRadius = 30.dp) {
                 Text("Categoria", style = MaterialTheme.typography.titleMedium)
+                // LazyRow compone i filtri orizzontali; la selezione aggiorna categoria ed emoji.
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(HabitCategory.entries) { category ->
                         CategoryChip(
@@ -236,6 +249,7 @@ fun AddHabitScreen(
                     }
                 }
                 Text("Colore", style = MaterialTheme.typography.titleMedium)
+                // Lo scroll ha solo stato di posizione locale, mentre il colore scelto resta nel ViewModel.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -258,6 +272,7 @@ fun AddHabitScreen(
         item {
             RoutineTrackCard(cornerRadius = 30.dp) {
                 Text("Obiettivo giornaliero", style = MaterialTheme.typography.titleMedium)
+                // I chip scelgono BOOLEAN/NUMERIC, mostrando poi il controllo coerente con l'unita.
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CategoryChip(
                         label = "1 completamento",
@@ -315,6 +330,7 @@ fun AddHabitScreen(
                     )
                 }
                 if (state.frequencyMode == FrequencyMode.SPECIFIC_DAYS) {
+                    // FlowRow manda i chip a capo quando lo spazio non basta senza cambiare gli id dei giorni.
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -334,6 +350,7 @@ fun AddHabitScreen(
         item {
             RoutineTrackCard(cornerRadius = 30.dp) {
                 Text("Periodo abitudine", style = MaterialTheme.typography.titleMedium)
+                // Ogni riga apre un picker locale, ma il valore confermato appartiene allo stato del form.
                 DateRow(
                     title = "Data inizio",
                     value = state.startDate.format(dateFormatter),
@@ -365,6 +382,7 @@ fun AddHabitScreen(
                         RoutineSwitch(
                             checked = state.reminderEnabled,
                             onCheckedChange = { enabled ->
+                                // La UI chiede il permesso solo quando serve, senza pianificare qui l'allarme.
                                 if (!enabled) {
                                     viewModel.updateReminderEnabled(false)
                                     notificationWarning = null
@@ -416,6 +434,7 @@ fun AddHabitScreen(
         }
 
         state.errorMessage?.let { message ->
+            // La validazione proviene dal ViewModel, non da una query o richiesta eseguita nella View.
             item {
                 Text(text = message, color = MaterialTheme.colorScheme.error)
             }
@@ -426,6 +445,7 @@ fun AddHabitScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !state.isSaving,
                 text = if (state.isSaving) "Salvataggio..." else "Salva",
+                // :: passa il metodo del ViewModel e non lo esegue durante la ricomposizione.
                 onClick = viewModel::saveHabit,
                 leadingIcon = {
                     Icon(Icons.Default.Check, contentDescription = null)
@@ -435,6 +455,7 @@ fun AddHabitScreen(
     }
 }
 
+// Tre menu controllati per il target temporale; le callback aggiornano ore/minuti/secondi nel ViewModel.
 @Composable
 private fun GoalTimePicker(
     hours: Int,
@@ -480,6 +501,7 @@ private fun GoalTimePicker(
     }
 }
 
+// Riga data con stato locale dell'apertura; il valore confermato viene passato a onDateSelected.
 @Composable
 private fun DateRow(
     title: String,
@@ -487,6 +509,7 @@ private fun DateRow(
     onDateSelected: (LocalDate) -> Unit,
     initialDate: LocalDate? = null
 ) {
+    // rememberSaveable conserva solo la visibilita del picker, non una seconda data applicativa.
     var showPicker by rememberSaveable { mutableStateOf(false) }
     SettingsRow(
         title = title,
@@ -503,6 +526,7 @@ private fun DateRow(
     }
 }
 
+// Dialogo Material della data: mantiene la selezione provvisoria e notifica il chiamante solo su OK.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RoutineDatePickerDialog(
@@ -511,6 +535,7 @@ private fun RoutineDatePickerDialog(
     onDismiss: () -> Unit,
     onDateSelected: (LocalDate) -> Unit
 ) {
+    // Il picker lavora in millisecondi, convertiti qui dalle extension locali della data.
     val pickerState = rememberDatePickerState(
         initialSelectedDateMillis = initialDate.toEpochMillis()
     )
@@ -519,6 +544,7 @@ private fun RoutineDatePickerDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    // Le chiamate sicure ignorano una selezione assente e chiudono comunque il dialogo.
                     pickerState.selectedDateMillis
                         ?.toLocalDateFromMillis()
                         ?.let(onDateSelected)
@@ -546,6 +572,7 @@ private fun RoutineDatePickerDialog(
     }
 }
 
+// Intestazione dell'editor: affianca ritorno, emoji e titolo senza dipendere dal NavController.
 @Composable
 private fun HabitTopBar(
     title: String,
@@ -577,6 +604,7 @@ private fun HabitTopBar(
     }
 }
 
+// Campione circolare del colore ricevuto; selected modifica il bordo e onClick aggiorna il form esterno.
 @Composable
 private fun ColorCircle(
     color: Color,
@@ -609,6 +637,7 @@ private fun ColorCircle(
     }
 }
 
+// Chip del singolo giorno: non conserva stato proprio, si limita a mostrare label e inoltrare il tap.
 @Composable
 private fun DayChip(
     label: String,
@@ -629,12 +658,14 @@ private fun DayChip(
     )
 }
 
+// Menu di unita ammesse dall'enum, con testo non digitabile e selezione controllata dal chiamante.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HabitUnitDropdown(
     selected: HabitUnit,
     onSelected: (HabitUnit) -> Unit
 ) {
+    // expanded e l'unico stato locale del menu e viene chiuso alla scelta o al dismiss.
     var expanded by rememberSaveable { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -668,6 +699,7 @@ private fun HabitUnitDropdown(
     }
 }
 
+// Menu numerico riutilizzato per ore/minuti/secondi: values stabilisce l'intervallo selezionabile.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeNumberDropdown(
@@ -677,6 +709,7 @@ private fun TimeNumberDropdown(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // La selezione numerica resta esterna; solo apertura/chiusura appartengono al componente.
     var expanded by rememberSaveable { mutableStateOf(false) }
     ExposedDropdownMenuBox(
         modifier = modifier,
@@ -711,6 +744,7 @@ private fun TimeNumberDropdown(
     }
 }
 
+// Switch Material controllato con colori del tema, non un archivio separato della preferenza.
 @Composable
 private fun RoutineSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Switch(
@@ -725,21 +759,26 @@ private fun RoutineSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) 
     )
 }
 
+// Parsing protetto del valore esadecimale; un dato non interpretabile usa il kaki di ripiego.
 private fun colorFromHex(hex: String): Color {
     return runCatching { Color(android.graphics.Color.parseColor(hex)) }
         .getOrDefault(Color(0xFFC8B88A))
 }
 
+// Extension per le componenti temporali, senza cambiare il valore numerico sottostante.
 private fun Int.twoDigits(): String = toString().padStart(2, '0')
 
+// Compone il testo HH:mm:ss dalle tre componenti del target.
 private fun formatTime(hours: Int, minutes: Int, seconds: Int): String {
     return "${hours.twoDigits()}:${minutes.twoDigits()}:${seconds.twoDigits()}"
 }
 
+// Converte una data civile alla mezzanotte nel fuso del dispositivo, come richiesto dal picker corrente.
 private fun LocalDate.toEpochMillis(): Long {
     return atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 }
 
+// Conversione inversa dei millisecondi del picker in data civile secondo lo stesso fuso locale.
 private fun Long.toLocalDateFromMillis(): LocalDate {
     return Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
 }

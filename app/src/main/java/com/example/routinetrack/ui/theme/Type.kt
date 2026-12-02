@@ -8,6 +8,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// Scala tipografica centralizzata: sp segue la dimensione carattere scelta dall'utente Android.
+// Ogni ruolo distingue peso, corpo e interlinea senza imporre font esterni all'app.
 val RoutineTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -77,6 +79,8 @@ val RoutineTypography = Typography(
     )
 )
 
+// Forme Material centralizzate: dp mantiene dimensioni logiche coerenti fra densita di schermo.
+// I componenti possono scegliere un raggio esplicito, mentre i controlli Material usano questi ruoli.
 val RoutineShapes = Shapes(
     extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
     small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),

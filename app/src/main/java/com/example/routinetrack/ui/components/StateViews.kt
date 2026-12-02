@@ -18,6 +18,7 @@ import com.example.routinetrack.ui.theme.KhakiSoft
 import com.example.routinetrack.ui.theme.RoutineTextPrimary
 import com.example.routinetrack.ui.theme.RoutineTextSecondary
 
+// Stato vuoto riutilizzabile: titolo/messaggio arrivano dalla schermata e il Modifier adatta il layout.
 @Composable
 fun EmptyState(title: String, message: String, modifier: Modifier = Modifier) {
     RoutineTrackCard(
@@ -50,6 +51,7 @@ fun EmptyState(title: String, message: String, modifier: Modifier = Modifier) {
     }
 }
 
+// Indicatore di attesa senza dati propri: il chiamante decide quando renderlo visibile.
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
     Column(
@@ -62,6 +64,7 @@ fun LoadingState(modifier: Modifier = Modifier) {
     }
 }
 
+// Messaggio di errore con eventuale callback Riprova, senza effettuare da qui accessi a rete o Room.
 @Composable
 fun ErrorState(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Column(

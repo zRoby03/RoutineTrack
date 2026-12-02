@@ -38,6 +38,7 @@ import com.example.routinetrack.ui.components.SettingsGroup
 import com.example.routinetrack.ui.components.SettingsRow
 import com.example.routinetrack.ui.components.SmallStatusPill
 
+// View dell'account: mostra identita/conteggi e delega sync/logout al ViewModel, tema/launcher all'Activity.
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -46,8 +47,10 @@ fun SettingsScreen(
     onLauncherIconApply: () -> Unit,
     onLoggedOut: () -> Unit
 ) {
+    // Stato osservato con Lifecycle; ogni emissione aggiorna etichette, esito e abilitazione dei comandi.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
 
+    // Gruppi riutilizzabili in una lista scorrevole, senza richieste HTTP durante il rendering.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -62,6 +65,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Catena nullable: iniziale del nome, altrimenti dell'email, infine una lettera predefinita.
                 ProfileAvatar(
                     fallbackInitial = state.user?.displayName?.take(1)?.uppercase()
                         ?: state.user?.email?.take(1)?.uppercase()
@@ -86,6 +90,7 @@ fun SettingsScreen(
             }
         }
         item {
+            // Le opzioni sono controllate dallo stato globale ricevuto, non da un secondo tema locale.
             SettingsGroup(title = "Tema") {
                 Text(
                     text = "Scegli l'aspetto globale dell'app.",
@@ -111,11 +116,13 @@ fun SettingsScreen(
                 PrimaryKhakiButton(
                     modifier = Modifier.fillMaxWidth(),
                     text = "Aggiorna icona app",
+                    // Operazione distinta dal cambio dei colori Compose, applica gli alias del Manifest.
                     onClick = onLauncherIconApply
                 )
             }
         }
         item {
+            // Conteggi arrivano da Room; i due comandi avviano coroutine nel ViewModel, non nella View.
             SettingsGroup(title = "Dati e sincronizzazione") {
                 SettingsRow(title = "Ultima sincronizzazione", value = state.lastSyncLabel)
                 SettingsRow(title = "Elementi da sincronizzare", value = state.counts.unsyncedItems.toString())
@@ -145,6 +152,7 @@ fun SettingsScreen(
             }
         }
         item {
+            // Il callback di navigazione viene invocato dal ViewModel dopo la pulizia della sessione.
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { viewModel.logout(onLoggedOut) }
@@ -156,6 +164,7 @@ fun SettingsScreen(
     }
 }
 
+// Avatar testuale con iniziale ricevuta: non include selezione foto o caricamenti dal cloud.
 @Composable
 private fun ProfileAvatar(
     fallbackInitial: String
@@ -176,6 +185,7 @@ private fun ProfileAvatar(
     }
 }
 
+// Anteprima selezionabile del tema: risorsa bitmap locale, etichetta e bordo derivato da selected.
 @Composable
 private fun ThemeIconOption(
     label: String,
@@ -184,6 +194,7 @@ private fun ThemeIconOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Un colore di bordo diverso comunica selezione senza mantenere stato interno al componente.
     val borderColor = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -200,6 +211,7 @@ private fun ThemeIconOption(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // painterResource carica la risorsa compilata R.drawable, non un'immagine richiesta via Internet.
         Image(
             painter = painterResource(id = imageRes),
             contentDescription = label,
@@ -220,6 +232,7 @@ private fun ThemeIconOption(
     }
 }
 
+// Etichetta del numero di abitudini attive, con forma italiana singolare o plurale.
 private fun habitCountLabel(count: Int): String {
     return if (count == 1) "1 abitudine" else "$count abitudini"
 }

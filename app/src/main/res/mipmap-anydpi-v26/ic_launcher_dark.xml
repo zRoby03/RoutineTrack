@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Variante scura selezionata dall'activity-alias, senza cambiare la bitmap a runtime. -->
     <background android:drawable="@color/ic_launcher_dark_background" />
     <foreground android:drawable="@drawable/icon_dark" />
+    <!-- Il livello monochrome riusa la risorsa indicata, senza una generazione dinamica del disegno. -->
     <monochrome android:drawable="@drawable/icon_dark" />
 </adaptive-icon>

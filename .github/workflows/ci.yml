@@ -1,3 +1,4 @@
+# Controlli del repository eseguiti su push a main e sulle pull request, senza deploy automatico qui.
 name: CI
 
 on:
@@ -5,16 +6,19 @@ on:
     branches: [main]
   pull_request:
 
+# Il workflow necessita solo lettura del codice, non permessi per modificarlo o creare release.
 permissions:
   contents: read
 
 jobs:
+  # Ambiente Linux isolato per controlli Python e test con connessioni fittizie.
   backend:
     name: Backend checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      # Runtime di CI e cache pip, senza modificare l'interprete presente sul dispositivo Android.
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -24,6 +28,7 @@ jobs:
             backend_tidb/requirements-dev.txt
       - name: Install dependencies
         run: python -m pip install -r backend_tidb/requirements-dev.txt
+      # Verifica sintassi e strumenti gia dichiarati fra le dipendenze di sviluppo.
       - name: Compile Python sources
         run: python -m compileall -q backend_tidb app.py
       - name: Lint and security checks
@@ -31,18 +36,21 @@ jobs:
           ruff check backend_tidb app.py
           bandit -q -r backend_tidb -x backend_tidb/test_auth_tokens.py
           pip-audit -r backend_tidb/requirements.txt
+      # I test non inizializzano il database reale e ricevono un segreto valido solo per la suite.
       - name: Run tests
         env:
           APP_SECRET_KEY: ci-only-secret-that-is-not-used-outside-tests
           INIT_SCHEMA_ON_START: "false"
         run: pytest -q
 
+  # Job distinto per toolchain Java, Android SDK, test JVM, Lint e compilazione APK debug.
   android:
     name: Android build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # JDK coerente con JavaVersion.VERSION_17 nel modulo app.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -50,6 +58,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
+      # Installa la piattaforma dichiarata dal compileSdk prima di eseguire il Wrapper del repository.
       - name: Install Android SDK 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Test, lint and build debug APK

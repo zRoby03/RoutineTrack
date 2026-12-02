@@ -1,5 +1,8 @@
+# Riusa le dipendenze runtime, aggiungendo solo strumenti di controllo e test del backend.
 -r requirements.txt
+# Analisi di sicurezza del sorgente e delle dipendenze installabili.
 bandit>=1.9,<2
 pip-audit>=2.10,<3
+# Runner dei test e linter Python eseguiti anche dal workflow CI.
 pytest>=8,<10
 ruff>=0.17,<1

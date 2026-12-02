@@ -43,15 +43,18 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// Dettaglio di sola lettura con comandi modifica/elimina: dati dal ViewModel e navigazione via callback.
 @Composable
 fun HabitDetailScreen(
     viewModel: HabitDetailViewModel,
     onBack: () -> Unit,
     onEdit: (Long) -> Unit
 ) {
+    // Lo snapshot lifecycle-aware contiene definizione e statistiche, non una copia mutabile del database.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val habit = state.habit
 
+    // Record non ancora disponibile o non visibile: mostra il ripiego ed evita accessi a null.
     if (habit == null) {
         Box(
             modifier = Modifier
@@ -67,11 +70,13 @@ fun HabitDetailScreen(
         return
     }
 
+    // Insieme di date completate usato per il conteggio mensile visualizzato nell'anello.
     val completionDates = state.completions
         .filter { it.completed }
         .mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
         .toSet()
 
+    // Sezioni scorrevoli: intestazione, dati, grafico, riepilogo e comandi finali.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -81,6 +86,7 @@ fun HabitDetailScreen(
         contentPadding = PaddingValues(top = 18.dp, bottom = 30.dp)
     ) {
         item {
+            // Freccia indietro e intestazione centrata, con spazio simmetrico sul lato destro.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -106,6 +112,7 @@ fun HabitDetailScreen(
             }
         }
         item {
+            // Riusa le righe impostazioni per visualizzare dati del dominio gia salvati.
             RoutineTrackCard(cornerRadius = 30.dp) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -152,6 +159,7 @@ fun HabitDetailScreen(
             }
         }
         item {
+            // Nel dettaglio i giorni passati al componente sono quelli completati di questa sola abitudine.
             ProgressRingCard(
                 progressPercent = state.stats.monthlyCompletionRate,
                 bestStreak = state.stats.bestStreak,
@@ -168,6 +176,7 @@ fun HabitDetailScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Modifica apre l'editor dello stesso id; Elimina delega la soft delete al ViewModel.
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     onClick = { onEdit(habit.id) }
@@ -187,6 +196,7 @@ fun HabitDetailScreen(
     }
 }
 
+// Etichetta di obiettivo: check singolo, quantita/unita o durata, con ripieghi per valori nullable.
 private fun targetLabel(type: HabitType, targetValue: Double?, unit: String?): String {
     if (type != HabitType.NUMERIC) return "1 completamento"
     val target = targetValue ?: 0.0
@@ -197,10 +207,12 @@ private fun targetLabel(type: HabitType, targetValue: Double?, unit: String?): S
     }
 }
 
+// Extension numerica di presentazione che evita il suffisso .0 per valori interi.
 private fun Double.cleanNumber(): String {
     return if (this % 1.0 == 0.0) toInt().toString() else toString()
 }
 
+// Traduzione della frequenza: tutti i giorni oppure iniziali dei giorni ISO selezionati e ordinati.
 private fun frequencyLabel(frequency: HabitFrequency): String {
     if (frequency.mode == FrequencyMode.DAILY) return "Ogni giorno"
     val labels = mapOf(
@@ -219,6 +231,7 @@ private fun frequencyLabel(frequency: HabitFrequency): String {
         .ifBlank { "Giorni personalizzati" }
 }
 
+// Converte secondi non negativi in durata HH:mm:ss con ore totali, non limitate a un giorno.
 private fun secondsToDurationText(totalSeconds: Int): String {
     val safeSeconds = totalSeconds.coerceAtLeast(0)
     val hours = safeSeconds / 3600
@@ -227,13 +240,16 @@ private fun secondsToDurationText(totalSeconds: Int): String {
     return "${hours.twoDigits()}:${minutes.twoDigits()}:${seconds.twoDigits()}"
 }
 
+// Completa con zero le componenti temporali a una sola cifra.
 private fun Int.twoDigits(): String = toString().padStart(2, '0')
 
+// Visualizza date ISO nel formato italiano, conservando il testo originale se non interpretabile.
 private fun formatStoredDate(value: String): String {
     val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ITALIAN)
     return runCatching { LocalDate.parse(value).format(formatter) }.getOrDefault(value)
 }
 
+// Converte il colore salvato e usa il kaki di ripiego in caso di formato non riconosciuto.
 private fun colorFromHex(hex: String): Color {
     return runCatching { Color(android.graphics.Color.parseColor(hex)) }
         .getOrDefault(Color(0xFFC8B88A))

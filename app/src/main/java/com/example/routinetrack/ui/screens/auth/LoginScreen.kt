@@ -26,18 +26,22 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+// View del login: riceve il ViewModel e due callback per successo/apertura registrazione.
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
     onLoginSuccess: () -> Unit,
     onRegisterClick: () -> Unit
 ) {
+    // Le emissioni dello StateFlow aggiornano campi, caricamento ed errore nel ciclo di vita della View.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
 
+    // Effetto separato dal rendering: il successo provoca navigazione, non una chiamata HTTP nella UI.
     LaunchedEffect(state.isLoggedIn) {
         if (state.isLoggedIn) onLoginSuccess()
     }
 
+    // Column dispone titolo, campi e comandi in verticale; Modifier definisce spazio e margini.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -55,6 +59,7 @@ fun LoginScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(28.dp))
+        // Campo controllato: value proviene dallo stato e onValueChange invia l'evento al ViewModel.
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.email,
@@ -72,14 +77,17 @@ fun LoginScreen(
             label = { Text("Password") },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            // Maschera solo la visualizzazione: la protezione durante il trasporto dipende da HTTPS.
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true
         )
+        // L'errore compare solo quando presente; ?.let non forza l'accesso a una stringa nullable.
         state.errorMessage?.let {
             Spacer(modifier = Modifier.height(10.dp))
             Text(text = it, color = MaterialTheme.colorScheme.error)
         }
         Spacer(modifier = Modifier.height(20.dp))
+        // Il flag evita nuovi tap sul comando durante l'attesa della risposta.
         Button(
             modifier = Modifier.fillMaxWidth(),
             enabled = !state.isLoading,
@@ -87,6 +95,7 @@ fun LoginScreen(
         ) {
             Text(if (state.isLoading) "Accesso..." else "Accedi")
         }
+        // Cambia schermata tramite callback, senza conoscere la route concreta del NavHost.
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = onRegisterClick

@@ -25,12 +25,14 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
+// Selettore settimanale controllato dalla Home: riceve data e callback e non salva progressi.
 @Composable
 fun WeekCalendarBar(
     selectedDate: LocalDate,
     onDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Calcola lunedi della settimana e genera sette date consecutive a partire da quel giorno.
     val monday = selectedDate.minusDays((selectedDate.dayOfWeek.value - 1).toLong())
     val week = (0..6).map { monday.plusDays(it.toLong()) }
 
@@ -49,6 +51,7 @@ fun WeekCalendarBar(
     }
 }
 
+// Singolo giorno della barra: mostra abbreviazione italiana, numero e stile di selezione.
 @Composable
 private fun WeekDayChip(
     date: LocalDate,
@@ -56,6 +59,7 @@ private fun WeekDayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Colori derivati dalla selezione, senza stato locale duplicato rispetto alla Home.
     val container = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
     val borderColor = if (selected) {
         MaterialTheme.colorScheme.primary
@@ -85,6 +89,7 @@ private fun WeekDayChip(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
+        // Due Box circolari concentrici realizzano l'anello statico, non un progresso settimanale calcolato.
         Box(
             modifier = Modifier
                 .size(40.dp)

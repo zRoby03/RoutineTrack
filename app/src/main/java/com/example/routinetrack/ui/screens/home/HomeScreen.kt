@@ -43,15 +43,20 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// View della Home: osserva uiState e inoltra gli eventi al ViewModel o alla navigazione ricevuta.
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     onHabitClick: (Long) -> Unit
 ) {
+    // La raccolta segue il Lifecycle: le emissioni aggiornano la composizione quando la UI e attiva.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    // Formato italiano del giorno selezionato e unico stato locale del dialogo manuale aperto.
     val formatter = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN)
+    // remember sopravvive alle ricomposizioni, non garantisce il ripristino di questo oggetto alla rotazione.
     var manualProgressItem by remember { mutableStateOf<HabitTodayItem?>(null) }
 
+    // ?.let rende il dialogo presente soltanto per una card selezionata con pressione lunga.
     manualProgressItem?.let { item ->
         ManualProgressDialog(
             item = item,
@@ -63,6 +68,7 @@ fun HomeScreen(
         )
     }
 
+    // LazyColumn compone gli elementi necessari a una lista scorrevole, con sezioni item e card items.
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -72,6 +78,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(top = 22.dp, bottom = 28.dp)
     ) {
         item {
+            // Box centra il titolo mentre i successivi item ospitano navigatore e selettore settimanale.
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
@@ -111,6 +118,7 @@ fun HomeScreen(
                 )
             }
         } else {
+            // La chiave locale stabile aiuta Compose a identificare la stessa abitudine fra aggiornamenti.
             items(state.items, key = { it.habit.id }) { item ->
                 RoutineHabitCard(
                     habit = item.habit,
@@ -118,6 +126,7 @@ fun HomeScreen(
                     completed = item.completed,
                     currentStreak = item.currentStreak,
                     onClick = { onHabitClick(item.habit.id) },
+                    // Ogni callback cattura la card; la UI non scrive direttamente su Room o su Retrofit.
                     onToggleComplete = { viewModel.toggleComplete(item) },
                     onIncrementProgress = { viewModel.incrementProgress(item) },
                     onDecrementProgress = { viewModel.decrementProgress(item) },
@@ -128,12 +137,14 @@ fun HomeScreen(
     }
 }
 
+// Sceglie il dialogo dal tipo/unita della card; onConfirm riceve un valore assoluto come Double.
 @Composable
 private fun ManualProgressDialog(
     item: HabitTodayItem,
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
+    // Unita leggibile, classificazione Tempo e obiettivo con ripiego per dati mancanti.
     val unit = HabitUnit.displayLabel(item.habit.unit)
     val isTime = HabitUnit.fromLabel(item.habit.unit) == HabitUnit.TIME
     val target = item.habit.targetValue ?: 1.0
@@ -158,6 +169,7 @@ private fun ManualProgressDialog(
     }
 }
 
+// Input intero per il progresso: mostra soglia/unita e abilita il salvataggio solo con un valore valido.
 @Composable
 private fun NumberProgressDialogContent(
     unit: String,
@@ -166,8 +178,11 @@ private fun NumberProgressDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
+    // Stato locale salvabile della digitazione; la chiave currentValue reinizializza il dialogo se cambia.
     var input by rememberSaveable(currentValue) { mutableStateOf(currentValue.takeIf { it > 0 }?.toString().orEmpty()) }
+    // toIntOrNull rende esplicito il fallimento di conversione invece di lanciare un'eccezione.
     val parsedValue = input.toIntOrNull()
+    // Etichetta di ripiego per un'unita assente, senza cambiare i dati salvati dell'abitudine.
     val cleanedUnit = unit.takeIf { it.isNotBlank() } ?: "valore"
 
     AlertDialog(
@@ -185,6 +200,7 @@ private fun NumberProgressDialogContent(
                 OutlinedTextField(
                     value = input,
                     onValueChange = { value ->
+                        // Filtra caratteri non numerici e limita a nove cifre: non interpreta segni o decimali.
                         input = value.filter { it.isDigit() }.take(9)
                     },
                     label = { Text("Progresso") },
@@ -211,6 +227,7 @@ private fun NumberProgressDialogContent(
     )
 }
 
+// Dialogo del tempo: mantiene tre campi testuali locali e conferma un totale espresso in secondi.
 @Composable
 private fun TimeProgressDialogContent(
     currentSeconds: Int,
@@ -218,9 +235,11 @@ private fun TimeProgressDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit
 ) {
+    // Divisione intera e modulo precompilano ore/minuti/secondi dal progresso corrente.
     var hours by rememberSaveable(currentSeconds) { mutableStateOf((currentSeconds / 3600).toString()) }
     var minutes by rememberSaveable(currentSeconds) { mutableStateOf(((currentSeconds % 3600) / 60).toString()) }
     var seconds by rememberSaveable(currentSeconds) { mutableStateOf((currentSeconds % 60).toString()) }
+    // Conversioni nullable e vincolo civile 0..59 per minuti e secondi controllano il pulsante Salva.
     val parsedHours = hours.toIntOrNull()
     val parsedMinutes = minutes.toIntOrNull()
     val parsedSeconds = seconds.toIntOrNull()
@@ -271,6 +290,7 @@ private fun TimeProgressDialogContent(
             Button(
                 enabled = valid,
                 onClick = {
+                    // Le componenti valide sono sommate nel formato numerico usato dal Repository.
                     val total = ((parsedHours ?: 0) * 3600) +
                         ((parsedMinutes ?: 0) * 60) +
                         (parsedSeconds ?: 0)
@@ -288,6 +308,7 @@ private fun TimeProgressDialogContent(
     )
 }
 
+// Campo controllato dal dialogo: value/onValueChange realizzano state hoisting e isError evidenzia il limite.
 @Composable
 private fun TimePartField(
     label: String,
@@ -307,6 +328,7 @@ private fun TimePartField(
     )
 }
 
+// Riga del calendario: mostra la data ricevuta e passa alle callback i tap sulle due frecce.
 @Composable
 private fun WeekNavigator(
     selectedDate: LocalDate,
@@ -334,6 +356,7 @@ private fun WeekNavigator(
     }
 }
 
+// Formatta una durata non negativa come ore totali, minuti e secondi, senza usare un orario del giorno.
 private fun formatDuration(totalSeconds: Int): String {
     val safeSeconds = totalSeconds.coerceAtLeast(0)
     val hours = safeSeconds / 3600
@@ -342,4 +365,5 @@ private fun formatDuration(totalSeconds: Int): String {
     return "${hours.twoDigits()}:${minutes.twoDigits()}:${seconds.twoDigits()}"
 }
 
+// Padding per le componenti della durata, condiviso dalle interpolazioni private del file.
 private fun Int.twoDigits(): String = toString().padStart(2, '0')

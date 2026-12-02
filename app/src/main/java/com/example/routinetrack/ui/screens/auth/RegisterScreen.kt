@@ -27,18 +27,22 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+// Form di creazione account: mostra lo stato AuthViewModel e delega navigazione a callback esterne.
 @Composable
 fun RegisterScreen(
     viewModel: AuthViewModel,
     onRegisterSuccess: () -> Unit,
     onLoginClick: () -> Unit
 ) {
+    // Stato condiviso dei campi e dell'operazione, raccolto solo con Lifecycle attivo.
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
 
+    // Naviga soltanto in seguito all'esito osservato, senza eseguire effetti nel rendering dei campi.
     LaunchedEffect(state.isLoggedIn) {
         if (state.isLoggedIn) onRegisterSuccess()
     }
 
+    // Layout verticale Material; Spacer separa sezioni e Modifier applica dimensioni e margini.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -56,6 +60,7 @@ fun RegisterScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(22.dp))
+        // Ogni campo invia onValueChange al ViewModel, che aggiorna uno snapshot immutabile con copy.
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.displayName,
@@ -82,10 +87,12 @@ fun RegisterScreen(
             label = { Text("Password") },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            // Oscura i caratteri sullo schermo ma non cifra il testo mantenuto temporaneamente nel form.
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true
         )
         Spacer(modifier = Modifier.height(10.dp))
+        // Conferma locale: il ViewModel la confronta con la password ma non la invia all'API.
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = state.confirmPassword,
@@ -96,6 +103,7 @@ fun RegisterScreen(
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true
         )
+        // Null nasconde l'errore, mentre il caricamento cambia testo e abilitazione del comando principale.
         state.errorMessage?.let {
             Spacer(modifier = Modifier.height(10.dp))
             Text(text = it, color = MaterialTheme.colorScheme.error)

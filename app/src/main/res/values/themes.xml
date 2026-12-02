@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Tema della finestra Android senza ActionBar, poi affiancato al MaterialTheme di Compose. -->
     <style name="Theme.RoutineTrack" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- Aspetto iniziale delle barre, aggiornato anche dal SideEffect della MainActivity. -->
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">#FAFBF8</item>

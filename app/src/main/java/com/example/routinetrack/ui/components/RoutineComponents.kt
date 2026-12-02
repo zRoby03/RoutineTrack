@@ -49,6 +49,8 @@ import com.example.routinetrack.ui.theme.SageSoft
 import com.example.routinetrack.ui.theme.SageSuccess
 import com.example.routinetrack.ui.theme.WarmDivider
 
+// Contenitore comune: modifier controlla il layout, colore/raggio l'aspetto, content i figli verticali.
+// ColumnScope.() abilita nei figli gli strumenti del layout Column, senza conservare dati applicativi.
 @Composable
 fun RoutineTrackCard(
     modifier: Modifier = Modifier,
@@ -56,12 +58,14 @@ fun RoutineTrackCard(
     cornerRadius: Dp = 28.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // Color.Unspecified richiede la superficie del tema corrente invece di imporre il bianco in dark mode.
     val resolvedContainer = if (containerColor == Color.Unspecified) {
         MaterialTheme.colorScheme.surface
     } else {
         containerColor
     }
 
+    // Card delimita la superficie; Column dispone gli elementi ricevuti dall'alto al basso.
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(cornerRadius),
@@ -76,6 +80,7 @@ fun RoutineTrackCard(
     }
 }
 
+// Chip di filtro controllato dal chiamante: mostra label/icon e inoltra onClick senza cambiare selected.
 @Composable
 fun CategoryChip(
     label: String,
@@ -110,6 +115,7 @@ fun CategoryChip(
     )
 }
 
+// Pulsante primario del tema: enabled governa l'interazione, leadingIcon e uno slot Composable opzionale.
 @Composable
 fun PrimaryKhakiButton(
     text: String,
@@ -138,6 +144,7 @@ fun PrimaryKhakiButton(
     }
 }
 
+// Raggruppa opzioni in una superficie comune con intestazione/divisore facoltativi e contenuto verticale.
 @Composable
 fun SettingsGroup(
     modifier: Modifier = Modifier,
@@ -157,6 +164,7 @@ fun SettingsGroup(
     }
 }
 
+// Riga riutilizzabile: titolo e valore opzionale, slot ai lati e callback facoltativa di apertura.
 @Composable
 fun SettingsRow(
     title: String,
@@ -166,6 +174,7 @@ fun SettingsRow(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
+    // Il Modifier e una catena immutabile di comportamento/layout: clickable viene aggiunto solo se utile.
     val rowModifier = if (onClick != null) {
         modifier.clickable(onClick = onClick)
     } else {
@@ -182,6 +191,7 @@ fun SettingsRow(
         if (leading != null) {
             leading()
         }
+        // weight riserva al titolo lo spazio residuo dopo valori e controlli laterali.
         Text(
             modifier = Modifier.weight(1f),
             text = title,
@@ -209,6 +219,7 @@ fun SettingsRow(
     }
 }
 
+// Mostra percentuale, migliore serie e giorni passati dal chiamante: qui non si calcolano statistiche.
 @Composable
 fun ProgressRingCard(
     progressPercent: Int,
@@ -217,9 +228,11 @@ fun ProgressRingCard(
     modifier: Modifier = Modifier,
     title: String = "Tasso mensile"
 ) {
+    // L'indicatore richiede 0..1 anche se il valore visualizzato e una percentuale intera.
     val progress = (progressPercent.coerceIn(0, 100) / 100f)
 
     RoutineTrackCard(modifier = modifier, cornerRadius = 32.dp) {
+        // Box sovrappone anello e testi centrali, mentre la Row successiva affianca le due metriche.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -256,6 +269,7 @@ fun ProgressRingCard(
     }
 }
 
+// Singola metrica dell'anello: icona, numero e label ricevuti, con singolare/plurale del giorno.
 @Composable
 private fun RingMetric(icon: String, value: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -281,7 +295,9 @@ private fun RingMetric(icon: String, value: Int, label: String) {
     }
 }
 
+// Euristica locale sul titolo per scegliere l'emoji; in assenza di parole note usa la categoria.
 fun habitEmojiFor(habit: Habit): String {
+    // Il testo normalizzato evita differenze fra maiuscole/minuscole, senza cambiare il nome salvato.
     val title = habit.title.lowercase()
     return when {
         "water" in title || "acqua" in title || "drink" in title -> "💧"
@@ -296,6 +312,7 @@ fun habitEmojiFor(habit: Habit): String {
     }
 }
 
+// Extension di presentazione: associa una emoji a ogni variante dell'enum, senza dipendere da Room.
 fun HabitCategory.routineEmoji(): String {
     return when (this) {
         HabitCategory.HEALTH -> "❤"
@@ -307,6 +324,7 @@ fun HabitCategory.routineEmoji(): String {
     }
 }
 
+// Colore di accento della categoria per lo sfondo dell'emoji, separato dal colore principale del tema.
 fun HabitCategory.routineAccentColor(): Color {
     return when (this) {
         HabitCategory.HEALTH -> Color(0xFFF1DCD6)
@@ -318,8 +336,10 @@ fun HabitCategory.routineAccentColor(): Color {
     }
 }
 
+// Etichetta compatta di stato: risolve il contenitore dal tema e sceglie il relativo colore del testo.
 @Composable
 fun SmallStatusPill(text: String, color: Color = Color.Unspecified) {
+    // Il valore esplicito prevale sul contenitore kaki predefinito.
     val resolvedColor = if (color == Color.Unspecified) {
         MaterialTheme.colorScheme.primaryContainer
     } else {

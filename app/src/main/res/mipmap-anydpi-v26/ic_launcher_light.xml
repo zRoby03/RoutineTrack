@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Livelli dell'icona chiara adattati dalla maschera del launcher Android. -->
     <background android:drawable="@color/ic_launcher_light_background" />
     <foreground android:drawable="@drawable/icon_light" />
+    <!-- Risorsa fornita anche come livello monochrome per i launcher che ne richiedono una variante. -->
     <monochrome android:drawable="@drawable/icon_light" />
 </adaptive-icon>

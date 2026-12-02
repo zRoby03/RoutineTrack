@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Nome risorsa usato da Manifest e launcher, senza duplicarlo nei relativi attributi XML. -->
     <string name="app_name">RoutineTrack</string>
 </resources>
 

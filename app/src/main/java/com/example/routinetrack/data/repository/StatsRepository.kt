@@ -14,13 +14,17 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
+// Legge Room e delega i calcoli al dominio; non invia dati al server e non aggiorna le Entity.
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatsRepository(
+    // DAO delle due sorgenti dati e dell'account da osservare.
     private val habitDao: HabitDao,
     private val completionDao: HabitCompletionDao,
     private val userDao: UserDao,
+    // Caso d'uso iniettabile; operator invoke lo rende richiamabile come una funzione.
     private val calculateHabitStats: CalculateHabitStatsUseCase = CalculateHabitStatsUseCase()
 ) {
+    // Ricalcola il riepilogo dell'utente quando cambiano abitudini o progressi.
     fun observeStats(): Flow<HabitStats> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(HabitStats())
@@ -36,6 +40,7 @@ class StatsRepository(
         }
     }
 
+    // category null significa tutte; flatMapLatest abbandona il vecchio account al cambio sessione.
     fun observeStatsForCategory(category: HabitCategory?): Flow<HabitStats> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(HabitStats())
@@ -43,6 +48,7 @@ class StatsRepository(
                 habitDao.observeHabitsForUser(userId),
                 completionDao.observeCompletionsForUser(userId)
             ) { habits, completions ->
+                // Filtra prima le abitudini, poi limita i progressi agli id rimasti nella categoria.
                 val domainHabits = habits.map { it.toDomain() }
                     .filter { category == null || it.category == category }
                 val habitIds = domainHabits.map { it.id }.toSet()
@@ -55,6 +61,7 @@ class StatsRepository(
         }
     }
 
+    // Riepilogo del dettaglio per chiave locale; questa variante usa i DAO senza un filtro utente.
     fun observeStatsForHabit(habitId: Long): Flow<HabitStats> {
         return combine(
             habitDao.getHabitById(habitId),

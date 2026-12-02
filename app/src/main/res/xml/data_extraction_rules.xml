@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
+    <!-- Regole Android recenti per il dominio root, sia su backup cloud sia su trasferimento dispositivo. -->
     <cloud-backup>
         <exclude
             domain="root"

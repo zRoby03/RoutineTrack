@@ -16,13 +16,18 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
+// Repository offline-first: i ViewModel leggono/scrivono Room, poi una sync separata usa pendingSync.
+// OptIn abilita flatMapLatest, che sostituisce i flussi precedenti quando cambia l'account osservato.
 @OptIn(ExperimentalCoroutinesApi::class)
 class HabitRepository(
+    // DAO delle definizioni, dei progressi e dell'account attivo, iniettati da AppContainer.
     private val habitDao: HabitDao,
     private val completionDao: HabitCompletionDao,
     private val userDao: UserDao,
+    // Servizio Android chiamato dopo salvataggio e cancellazione per aggiornare gli allarmi.
     private val reminderScheduler: ReminderScheduler
 ) {
+    // Espone modelli di dominio dell'utente attivo; senza account emette una lista vuota.
     fun observeHabits(): Flow<List<Habit>> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(emptyList())
@@ -30,6 +35,7 @@ class HabitRepository(
         }
     }
 
+    // Osserva habitId e ne verifica proprietario e cancellazione prima di esporlo alla UI.
     fun observeHabit(habitId: Long): Flow<Habit?> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(null)
@@ -39,6 +45,7 @@ class HabitRepository(
         }
     }
 
+    // Progressi non cancellati dell'utente, convertiti da Entity a dominio senza copiarli nella UI.
     fun observeAllCompletions(): Flow<List<HabitCompletion>> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(emptyList())
@@ -48,6 +55,7 @@ class HabitRepository(
         }
     }
 
+    // Storico di una abitudine: completa il filtro del DAO controllando anche l'identita attiva.
     fun observeCompletionsForHabit(habitId: Long): Flow<List<HabitCompletion>> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(emptyList())
@@ -59,6 +67,7 @@ class HabitRepository(
         }
     }
 
+    // Carica reattivamente i progressi della data ISO richiesta dalla Home.
     fun observeCompletionsByDate(date: String): Flow<List<HabitCompletion>> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(emptyList())
@@ -68,6 +77,7 @@ class HabitRepository(
         }
     }
 
+    // combine ricalcola i contatori quando cambia uno dei tre risultati Room dell'account.
     fun observeLocalCounts(): Flow<LocalDataCounts> {
         return userDao.getLoggedUser().flatMapLatest { user ->
             val userId = user?.remoteId ?: return@flatMapLatest flowOf(LocalDataCounts())
@@ -84,11 +94,16 @@ class HabitRepository(
         }
     }
 
+    // Salva un'abitudine, aggiorna il promemoria e restituisce id o errore racchiuso in Result.
+    // suspend permette ai DAO di sospendere senza bloccare il main thread della schermata.
     suspend fun saveHabit(habit: Habit): Result<Long> {
         return runCatching {
+            // Identita richiesta e timestamp unico per tutti i metadati di questo salvataggio.
             val userId = requireUserId()
             val now = System.currentTimeMillis()
+            // Conserva la data di creazione quando si modifica una riga gia esistente.
             val baseCreatedAt = if (habit.id == 0L) now else habit.createdAt
+            // copy produce un nuovo valore immutabile e marca la modifica da inviare al cloud.
             val entity = habit.copy(
                 userId = userId,
                 updatedAt = now,
@@ -96,6 +111,7 @@ class HabitRepository(
                 pendingSync = true
             ).toEntity(pendingSync = true)
 
+            // Id zero inserisce; un id gia assegnato aggiorna la riga e conserva la sua chiave.
             val localId = if (habit.id == 0L) {
                 habitDao.insertHabit(entity)
             } else {
@@ -103,8 +119,10 @@ class HabitRepository(
                 habit.id
             }
 
+            // Il record salvato fornisce titolo e orario effettivi per l'allarme del dispositivo.
             val saved = habitDao.getHabitByIdOnce(localId)
             if (saved?.reminderEnabled == true) {
+                // Ripiego sul vecchio orario testuale se mancano le componenti numeriche separate.
                 val hour = saved.reminderHour ?: saved.reminderTime?.substringBefore(":")?.toIntOrNull()
                 val minute = saved.reminderMinute ?: saved.reminderTime?.substringAfter(":")?.toIntOrNull()
                 if (hour != null && minute != null) {
@@ -117,6 +135,8 @@ class HabitRepository(
         }
     }
 
+    // Scrive il progresso per habit e data, riusando gli id del record giornaliero se gia presente.
+    // value viene limitato a zero; completed viene deciso dal ViewModel in base alla soglia.
     suspend fun setCompletion(
         habit: Habit,
         date: String,
@@ -126,7 +146,9 @@ class HabitRepository(
         return runCatching {
             val userId = requireUserId()
             val now = System.currentTimeMillis()
+            // La chiave logica utente/abitudine/data evita di creare un evento per ogni tap sul piu.
             val existing = completionDao.getCompletionForHabitOnDate(habit.id, userId, date)
+            // Il record mantiene creazione e remoteId ma rende la nuova versione pendingSync.
             val completion = HabitCompletionEntity(
                 id = existing?.id ?: 0,
                 remoteId = existing?.remoteId,
@@ -143,6 +165,7 @@ class HabitRepository(
         }
     }
 
+    // Cancellazione logica locale e annullamento del relativo allarme, senza richiesta HTTP immediata.
     suspend fun deleteHabit(habitId: Long): Result<Unit> {
         return runCatching {
             habitDao.softDeleteHabit(habitId)
@@ -150,13 +173,16 @@ class HabitRepository(
         }
     }
 
+    // Fallisce se manca l'account remoto; runCatching delle operazioni pubbliche conserva l'errore.
     private suspend fun requireUserId(): String {
         return userDao.getLoggedUserOnce()?.remoteId
             ?: error("Effettua il login prima di modificare le routine.")
     }
 }
 
+// Valore aggregato della schermata Account; non rappresenta una tabella aggiuntiva.
 data class LocalDataCounts(
+    // Definizioni attive e numero totale di definizioni/progressi ancora pendenti.
     val activeHabits: Int = 0,
     val unsyncedItems: Int = 0
 )

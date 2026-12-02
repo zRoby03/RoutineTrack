@@ -6,10 +6,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// Test JVM dei comandi e del loro ordine: non apre SQLite e non sostituisce un test strumentale Room.
 class RoutineTrackDatabaseMigrationTest {
+    // @Test rende il metodo eseguibile da JUnit; verifica che la migrazione conservi i campi non segreti.
     @Test
     fun migrationFourToFiveCopiesUsersBeforeRemovingPlaintextTokens() {
+        // Registra SQL tramite un proxy dell'interfaccia, senza connessione o dati personali reali.
         val statements = mutableListOf<String>()
+        // Proxy dinamico Java intercetta execSQL e restituisce valori neutri per gli altri metodi.
         val database = Proxy.newProxyInstance(
             SupportSQLiteDatabase::class.java.classLoader,
             arrayOf(SupportSQLiteDatabase::class.java)
@@ -20,8 +24,10 @@ class RoutineTrackDatabaseMigrationTest {
             defaultValue(method.returnType)
         } as SupportSQLiteDatabase
 
+        // Esegue la stessa istanza Migration registrata dal database applicativo.
         RoutineTrackDatabase.MIGRATION_4_5.migrate(database)
 
+        // Assert controllano quattro comandi, copia prima della cancellazione e assenza della colonna token.
         assertEquals(4, statements.size)
         assertTrue(statements[0].contains("CREATE TABLE IF NOT EXISTS users_new"))
         assertTrue(statements[1].contains("INSERT INTO users_new"))
@@ -31,6 +37,7 @@ class RoutineTrackDatabaseMigrationTest {
         assertTrue(statements.none { it.contains("token", ignoreCase = true) })
     }
 
+    // Valori di ripiego coerenti con il tipo restituito dai metodi intercettati dal proxy.
     private fun defaultValue(type: Class<*>): Any? = when (type) {
         Boolean::class.javaPrimitiveType -> false
         Byte::class.javaPrimitiveType -> 0.toByte()

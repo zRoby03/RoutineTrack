@@ -1,1 +1,2 @@
+# Entry point pip alla radice: delega all'elenco unico delle dipendenze del backend.
 -r backend_tidb/requirements.txt

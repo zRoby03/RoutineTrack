@@ -1,3 +1,4 @@
+# Normalizzazione testuale Git, con newline specifiche per script e sorgenti.
 * text=auto
 
 *.bat text eol=crlf
@@ -8,6 +9,7 @@
 *.py text eol=lf
 *.sql text eol=lf
 
+# Questi asset restano binari, quindi non si commentano o riformattano come codice.
 *.png binary
 *.jpg binary
 *.jpeg binary

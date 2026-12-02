@@ -42,8 +42,11 @@ import java.util.Locale
 import com.example.routinetrack.ui.theme.SageSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 
+// Soglia personalizzata della pressione lunga sul piu, espressa in millisecondi.
 private const val MANUAL_PROGRESS_HOLD_MS = 2_000L
 
+// Card controllata dal ViewModel: definizione, progresso e serie arrivano come parametri immutabili.
+// Le callback distinguono apertura dettaglio, check, incremento, decremento e richiesta input manuale.
 @Composable
 fun RoutineHabitCard(
     habit: Habit,
@@ -57,11 +60,13 @@ fun RoutineHabitCard(
     onManualProgressRequest: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    // Soglia numerica e frazione visuale limitata a 0..1 per non disegnare oltre la barra.
     val target = habit.targetValue ?: 1.0
     val progress = when (habit.type) {
         HabitType.BOOLEAN -> if (completed) 1f else 0f
         HabitType.NUMERIC -> (progressValue / target).toFloat().coerceIn(0f, 1f)
     }
+    // Colori semantici distinguono completato e incompleto usando i ruoli del tema corrente.
     val container = if (completed) {
         MaterialTheme.colorScheme.secondaryContainer
     } else {
@@ -74,6 +79,7 @@ fun RoutineHabitCard(
         containerColor = container,
         cornerRadius = 30.dp
     ) {
+        // Row affianca emoji, contenuto testuale e azioni; le Column organizzano i rispettivi figli.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -131,6 +137,7 @@ fun RoutineHabitCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Il meno e disponibile solo per contatori positivi; la logica limita comunque a zero.
                     if (habit.type == HabitType.NUMERIC && progressValue > 0.0) {
                         RoundActionButton(
                             onClick = onDecrementProgress,
@@ -140,6 +147,7 @@ fun RoutineHabitCard(
                             Icon(Icons.Default.Remove, contentDescription = "Riduci")
                         }
                     }
+                    // Solo il contatore abilita la pressione lunga, mentre il check alterna lo stato.
                     RoundActionButton(
                         onClick = if (habit.type == HabitType.NUMERIC) {
                             onIncrementProgress
@@ -166,6 +174,7 @@ fun RoutineHabitCard(
                 }
             }
         }
+        // La lambda fornisce il progresso al controllo Material, aggiornato dalle emissioni del ViewModel.
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier
@@ -178,6 +187,7 @@ fun RoutineHabitCard(
     }
 }
 
+// Pulsante circolare con slot icona e due modalita: tap standard o riconoscimento tap/hold.
 @Composable
 private fun RoundActionButton(
     onClick: () -> Unit,
@@ -186,6 +196,7 @@ private fun RoundActionButton(
     background: Color,
     content: @Composable () -> Unit
 ) {
+    // La presenza della callback lunga seleziona il gestore di eventi senza aggiungere stato del progresso.
     val interactionModifier = if (onLongPress == null) {
         Modifier.clickable(onClick = onClick)
     } else {
@@ -200,6 +211,7 @@ private fun RoundActionButton(
             .then(interactionModifier),
         contentAlignment = Alignment.Center
     ) {
+        // Propaga il colore ai discendenti Icon senza richiedere un tint per ciascuna icona.
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.material3.LocalContentColor provides tint,
             content = content
@@ -207,6 +219,7 @@ private fun RoundActionButton(
     }
 }
 
+// Wrapper mantenuto per il nome precedente del componente; inoltra le azioni alla card concreta.
 @Composable
 fun HabitCard(
     habit: Habit,
@@ -230,11 +243,13 @@ fun HabitCard(
     )
 }
 
+// Formatta il progresso: check 0/1, contatore quantita/target oppure durata HH:mm:ss/HH:mm:ss.
 @Composable
 private fun progressLabel(habit: Habit, progressValue: Double, completed: Boolean): String {
     return when (habit.type) {
         HabitType.BOOLEAN -> if (completed) "1/1" else "0/1"
         HabitType.NUMERIC -> {
+            // Target e unita sono dati visualizzati, non vengono modificati durante la ricomposizione.
             val target = habit.targetValue ?: 0.0
             if (HabitUnit.fromLabel(habit.unit) == HabitUnit.TIME) {
                 return "${secondsToDurationText(progressValue.toInt())}/${secondsToDurationText(target.toInt())}"
@@ -248,10 +263,12 @@ private fun progressLabel(habit: Habit, progressValue: Double, completed: Boolea
     }
 }
 
+// Sceglie la forma italiana del numero di giorni consecutivi.
 private fun streakLabel(value: Int): String {
     return if (value == 1) "1 giorno" else "$value giorni"
 }
 
+// Extension: omette .0 sugli interi, altrimenti usa una cifra decimale secondo la locale del dispositivo.
 private fun Double.cleanNumber(): String {
     return if (this % 1.0 == 0.0) {
         toInt().toString()
@@ -260,6 +277,7 @@ private fun Double.cleanNumber(): String {
     }
 }
 
+// Scompone secondi non negativi in ore totali, minuti e secondi per l'etichetta della card.
 private fun secondsToDurationText(totalSeconds: Int): String {
     val safeSeconds = totalSeconds.coerceAtLeast(0)
     val hours = safeSeconds / 3600
@@ -268,16 +286,20 @@ private fun secondsToDurationText(totalSeconds: Int): String {
     return "${hours.twoDigits()}:${minutes.twoDigits()}:${seconds.twoDigits()}"
 }
 
+// Padding delle componenti temporali per mantenere leggibile il formato HH:mm:ss.
 private fun Int.twoDigits(): String = toString().padStart(2, '0')
 
+// Extension del Modifier: distingue rilascio, annullamento e superamento della soglia senza doppio tap.
 private fun Modifier.tapOrHold(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     holdMillis: Long = MANUAL_PROGRESS_HOLD_MS
 ): Modifier {
+    // Le chiavi aggiornano la coroutine di input se cambiano callback o durata richiesta.
     return pointerInput(onTap, onLongPress, holdMillis) {
         detectTapGestures(
             onPress = {
+                // true = rilasciato in tempo, false = gesto annullato, null = timeout della pressione.
                 val releasedBeforeHold = withTimeoutOrNull(holdMillis) {
                     tryAwaitRelease()
                 }
@@ -285,6 +307,7 @@ private fun Modifier.tapOrHold(
                     true -> onTap()
                     false -> Unit
                     null -> {
+                        // Dopo il dialogo attende il rilascio, evitando un incremento aggiuntivo al sollevamento.
                         onLongPress()
                         tryAwaitRelease()
                     }

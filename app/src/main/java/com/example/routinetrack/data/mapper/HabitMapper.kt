@@ -7,6 +7,7 @@ import com.example.routinetrack.domain.model.HabitCategory
 import com.example.routinetrack.domain.model.HabitFrequency
 import com.example.routinetrack.domain.model.HabitType
 
+// Extension pura: converte una riga Room nel dominio, senza modificare database o stato UI.
 fun HabitEntity.toDomain(): Habit {
     return Habit(
         id = id,
@@ -14,6 +15,7 @@ fun HabitEntity.toDomain(): Habit {
         userId = userId,
         title = title,
         description = description,
+        // Valori enum non riconosciuti vengono convertiti in alternative note, senza eccezioni.
         category = runCatching { HabitCategory.valueOf(category) }.getOrDefault(HabitCategory.OTHER),
         color = color,
         type = runCatching { HabitType.valueOf(type) }.getOrDefault(HabitType.BOOLEAN),
@@ -33,6 +35,8 @@ fun HabitEntity.toDomain(): Habit {
     )
 }
 
+// Converte il dominio in formato Room; il parametro permette di forzare il flag pendingSync.
+// this distingue il valore predefinito dell'oggetto dal parametro omonimo della funzione.
 fun Habit.toEntity(pendingSync: Boolean = this.pendingSync): HabitEntity {
     return HabitEntity(
         id = id,
@@ -40,6 +44,7 @@ fun Habit.toEntity(pendingSync: Boolean = this.pendingSync): HabitEntity {
         userId = userId,
         title = title,
         description = description,
+        // Le enum diventano nomi testuali; la frequenza usa il proprio formato di storage.
         category = category.name,
         color = color,
         type = type.name,
@@ -59,6 +64,7 @@ fun Habit.toEntity(pendingSync: Boolean = this.pendingSync): HabitEntity {
     )
 }
 
+// Converte verso il DTO generale; la sync corrente usa invece HabitSyncDto in SyncRepository.
 fun HabitEntity.toDto(): HabitDto {
     return HabitDto(
         id = remoteId,
@@ -81,6 +87,7 @@ fun HabitEntity.toDto(): HabitDto {
     )
 }
 
+// Ricostruisce una riga locale da un DTO: localId non va confuso con l'id remoto del JSON.
 fun HabitDto.toEntity(localId: Long = 0, pendingSync: Boolean = false): HabitEntity {
     return HabitEntity(
         id = localId,
@@ -96,6 +103,7 @@ fun HabitDto.toEntity(localId: Long = 0, pendingSync: Boolean = false): HabitEnt
         frequency = frequency,
         reminderEnabled = reminderEnabled,
         reminderTime = reminderTime,
+        // La catena di chiamate sicure gestisce orari assenti o componenti non numeriche.
         reminderHour = reminderTime?.substringBefore(":")?.toIntOrNull(),
         reminderMinute = reminderTime?.substringAfter(":")?.toIntOrNull(),
         startDate = startDate ?: java.time.LocalDate.now().toString(),
